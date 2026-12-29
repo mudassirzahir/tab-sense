@@ -14,6 +14,9 @@ import {
   snoozeIntent,
   updateIntentStatus,
 } from '@/src/lib/storage';
+import { getSettings, settingsStorage, updateSettings } from '@/src/lib/storage/policies';
+import { useTheme } from '@/src/lib/hooks/useTheme';
+import type { ThemeMode } from '@/src/types/policy';
 import { formatTimeRemaining } from '@/src/lib/utils/time';
 import {
   Bookmark,
@@ -21,9 +24,12 @@ import {
   Clock,
   ExternalLink,
   Layers,
+  LayoutDashboard,
+  Moon,
   RefreshCw,
   Search,
   Sparkles,
+  Sun,
   Trash2,
 } from 'lucide-react';
 
@@ -33,10 +39,13 @@ export default function App() {
   const [filterStatus, setFilterStatus] = useState<'active' | 'completed' | 'all'>('active');
   const [searchQuery, setSearchQuery] = useState('');
   const [snoozeModalIntentId, setSnoozeModalIntentId] = useState<string | null>(null);
+  const [theme, setTheme] = useState<ThemeMode>('dark');
+  const effectiveTheme = useTheme(theme);
 
   const loadIntents = useCallback(async () => {
-    const all = await getIntents();
+    const [all, currentSettings] = await Promise.all([getIntents(), getSettings()]);
     setIntents(all);
+    setTheme(currentSettings.theme);
   }, []);
 
   useEffect(() => {
@@ -44,7 +53,13 @@ export default function App() {
     const unwatch = intentsStorage.watch((updated) => {
       setIntents(updated);
     });
-    return () => unwatch();
+    const unwatchSettings = settingsStorage.watch((next) => {
+      setTheme(next.theme);
+    });
+    return () => {
+      unwatch();
+      unwatchSettings();
+    };
   }, [loadIntents]);
 
   async function sendBackgroundMessage(message: ExtensionMessage) {
@@ -121,14 +136,54 @@ export default function App() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadIntents()}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 hover:bg-slate-800 transition-colors shadow-sm"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() =>
+              void sendBackgroundMessage({ type: 'OPEN_OVERLAY', payload: { mode: 'launcher' } })
+            }
+            title="Open Command Palette (Alt+K)"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/40 text-xs text-indigo-200 hover:bg-indigo-600 hover:text-white transition-colors"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>Palette</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              void updateSettings({ theme: effectiveTheme === 'dark' ? 'light' : 'dark' })
+            }
+            title="Toggle light/dark theme"
+            className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 transition-colors"
+          >
+            {effectiveTheme === 'dark' ? (
+              <Sun className="w-3.5 h-3.5" />
+            ) : (
+              <Moon className="w-3.5 h-3.5" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              void sendBackgroundMessage({
+                type: 'OPEN_EXTENSION_PAGE',
+                payload: { page: 'dashboard' },
+              })
+            }
+            title="Open Full Dashboard"
+            className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 transition-colors"
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadIntents()}
+            title="Refresh"
+            className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </header>
 
       <main className="p-4 flex-1 flex flex-col gap-4 max-w-5xl mx-auto w-full">
