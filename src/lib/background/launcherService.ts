@@ -270,8 +270,11 @@ export async function buildLauncherItems(
       activeTabId: activeTab?.id,
       hideExcludedInSwitcher: settings.hideExcludedInSwitcher,
       switcherLayout: settings.switcherLayout,
+      switcherCardSize: settings.switcherCardSize,
       switcherOrder: settings.switcherOrder,
       switcherMaxTabs: settings.switcherMaxTabs,
+      switcherHoverSelect: settings.switcherHoverSelect,
+      switcherReleaseToSwitch: settings.switcherReleaseToSwitch,
       theme: settings.theme,
       inAppShortcuts: settings.inAppShortcuts,
     };
@@ -424,8 +427,11 @@ export async function buildLauncherItems(
     activeTabId: activeTab?.id,
     hideExcludedInSwitcher: settings.hideExcludedInSwitcher,
     switcherLayout: settings.switcherLayout,
+    switcherCardSize: settings.switcherCardSize,
     switcherOrder: settings.switcherOrder,
     switcherMaxTabs: settings.switcherMaxTabs,
+    switcherHoverSelect: settings.switcherHoverSelect,
+    switcherReleaseToSwitch: settings.switcherReleaseToSwitch,
     theme: settings.theme,
     inAppShortcuts: settings.inAppShortcuts,
   };

@@ -10,6 +10,8 @@ export type ActivationMode = 'overlay' | 'popup-window' | 'dashboard-tab';
 
 export type SwitcherLayout = 'cards' | 'icons' | 'list';
 
+export type SwitcherCardSize = 'compact' | 'comfortable' | 'large';
+
 export type SwitcherOrder = 'mru' | 'window';
 
 export type ChromeGroupColorName =
@@ -150,9 +152,14 @@ export interface ExtensionSettings {
   activationMode: ActivationMode;
   fallbackActivationMode: 'popup-window' | 'dashboard-tab';
   switcherLayout: SwitcherLayout;
+  switcherCardSize: SwitcherCardSize;
   switcherOrder: SwitcherOrder;
   /** Max tabs shown in the switcher when search is empty (0 = show all tabs) */
   switcherMaxTabs: number;
+  /** If true, moving the mouse over a card selects it (off by default so resting cursor won't hijack Alt+J) */
+  switcherHoverSelect: boolean;
+  /** If true, releasing Alt after pressing Alt+J switches immediately (press Space, /, or click search to pin open) */
+  switcherReleaseToSwitch: boolean;
   captureThumbnails: boolean;
   confirmDestructiveActions: boolean;
   sidebarCollapsed: boolean;
@@ -177,8 +184,11 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   activationMode: 'overlay',
   fallbackActivationMode: 'popup-window',
   switcherLayout: 'cards',
+  switcherCardSize: 'comfortable',
   switcherOrder: 'mru',
   switcherMaxTabs: 20,
+  switcherHoverSelect: false,
+  switcherReleaseToSwitch: true,
   captureThumbnails: true,
   confirmDestructiveActions: true,
   sidebarCollapsed: false,

@@ -4,26 +4,28 @@
 
 @layer base {
   :root {
-    --ts-bg: #f8fafc;
+    --ts-bg: #fafafa;
     --ts-surface: #ffffff;
-    --ts-surface-elevated: #f1f5f9;
-    --ts-border: #e2e8f0;
-    --ts-text: #0f172a;
-    --ts-text-muted: #64748b;
-    --ts-scrollbar: #cbd5e1;
-    --ts-scrollbar-hover: #94a3b8;
+    --ts-surface-2: #f4f4f5;
+    --ts-border: #e4e4e7;
+    --ts-text: #09090b;
+    --ts-text-muted: #71717a;
+    --ts-accent: #2563eb;
+    --ts-scrollbar: #d4d4d8;
+    --ts-scrollbar-hover: #a1a1aa;
     color-scheme: light;
   }
 
   .dark {
-    --ts-bg: #020617;
-    --ts-surface: #0f172a;
-    --ts-surface-elevated: #1e293b;
-    --ts-border: #1e293b;
-    --ts-text: #f1f5f9;
-    --ts-text-muted: #94a3b8;
-    --ts-scrollbar: #334155;
-    --ts-scrollbar-hover: #475569;
+    --ts-bg: #09090b;
+    --ts-surface: #111113;
+    --ts-surface-2: #18181b;
+    --ts-border: #27272a;
+    --ts-text: #fafafa;
+    --ts-text-muted: #a1a1aa;
+    --ts-accent: #3b82f6;
+    --ts-scrollbar: #3f3f46;
+    --ts-scrollbar-hover: #52525b;
     color-scheme: dark;
   }
 
@@ -31,18 +33,25 @@
   body {
     background-color: var(--ts-bg);
     color: var(--ts-text);
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Ensure proper hand/thumb pointer cursor across all interactive controls */
   button:not(:disabled),
   a[href],
   select:not(:disabled),
   summary,
   input[type='checkbox']:not(:disabled),
   input[type='radio']:not(:disabled),
-  [role='button']:not([aria-disabled='true']) {
+  [role='button']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']) {
     cursor: pointer;
   }
 
@@ -53,20 +62,19 @@
   }
 
   :focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--ts-accent);
     outline-offset: 2px;
   }
 }
 
-/* Polished thin scrollbars for light & dark themes */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--ts-scrollbar) transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 *::-webkit-scrollbar-track {
@@ -93,10 +101,10 @@
   }
 }
 
-@keyframes ts-scale-in {
+@keyframes ts-pop-in {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-4px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -109,5 +117,18 @@
 }
 
 .ts-animate-pop {
-  animation: ts-scale-in 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: ts-pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-animate-fade,
+  .ts-animate-pop {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

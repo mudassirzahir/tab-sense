@@ -11,6 +11,7 @@ import {
   removeExclusionForTab,
   removeTabActivity,
   toggleTabProtected,
+  updateSettings,
 } from '@/src/lib/storage/policies';
 import {
   applyGroupByDomain,
@@ -45,7 +46,7 @@ async function ensureContentScriptInjected(tabId: number): Promise<boolean> {
   try {
     await browser.scripting.executeScript({
       target: { tabId },
-      files: ['/content-scripts/launcher.js'],
+      files: ['/content-scripts/switcher.js'],
     });
     return true;
   } catch {
@@ -84,10 +85,16 @@ async function openOrFocusDashboardTab(mode?: LauncherMode): Promise<void> {
     if (existing.windowId !== undefined) {
       await browser.windows.update(existing.windowId, { focused: true }).catch(() => undefined);
     }
-    await browser.tabs.update(
-      existing.id,
-      mode ? { active: true, url: targetUrl } : { active: true },
-    );
+    await browser.tabs.update(existing.id, { active: true });
+    if (mode) {
+      // Send message instead of reloading dashboard.html (prevents splash & duplicate modal resets)
+      await browser.tabs
+        .sendMessage(existing.id, {
+          type: 'TOGGLE_LAUNCHER_OVERLAY',
+          payload: { mode, cycleIfOpen: mode === 'switcher' },
+        })
+        .catch(() => browser.tabs.update(existing.id!, { url: targetUrl }));
+    }
     return;
   }
 
@@ -98,17 +105,25 @@ async function openOrFocusPopupWindow(mode: LauncherMode): Promise<void> {
   const popupBase = browser.runtime.getURL('/quick.html');
   const targetUrl = `${popupBase}?mode=${mode}`;
 
-  // Reuse an already-open quick window instead of spawning duplicates
+  // Reuse an already-open quick window without reloading if already showing the same mode
   const allTabs = await browser.tabs.query({});
   const existing = allTabs.find((t) => t.url?.startsWith(popupBase));
   if (existing?.windowId !== undefined && existing.id !== undefined) {
-    await browser.tabs.update(existing.id, { url: targetUrl });
     await browser.windows.update(existing.windowId, { focused: true }).catch(() => undefined);
+    if (existing.url === targetUrl) {
+      if (mode === 'switcher') {
+        await browser.runtime
+          .sendMessage({ type: 'CYCLE_SWITCHER', payload: { direction: 'next' } })
+          .catch(() => undefined);
+      }
+      return;
+    }
+    await browser.tabs.update(existing.id, { url: targetUrl });
     return;
   }
 
-  const width = mode === 'switcher' ? 920 : 720;
-  const height = mode === 'switcher' ? 400 : 540;
+  const width = mode === 'switcher' ? 960 : 720;
+  const height = mode === 'switcher' ? 420 : 540;
   const currentWin = await browser.windows.getLastFocused().catch(() => undefined);
   const left =
     currentWin?.left !== undefined && currentWin?.width !== undefined
@@ -134,6 +149,16 @@ async function activateMode(mode: LauncherMode): Promise<void> {
   const settings = await getSettings();
   const [activeTab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
 
+  // Command Palette ('launcher') is full-featured; always keep it out of web pages
+  if (mode === 'launcher') {
+    if (settings.activationMode === 'dashboard-tab') {
+      await openOrFocusDashboardTab(mode);
+    } else {
+      await openOrFocusPopupWindow(mode);
+    }
+    return;
+  }
+
   if (settings.activationMode === 'popup-window') {
     await openOrFocusPopupWindow(mode);
     return;
@@ -144,11 +169,19 @@ async function activateMode(mode: LauncherMode): Promise<void> {
     return;
   }
 
-  // Default: 'overlay' — inject on-demand over current tab (zero new tab / zero background cost)
+  // Default for Tab Switcher: inject ultra-lightweight pure-DOM overlay on demand
   if (activeTab?.id !== undefined && !isRestrictedUrl(activeTab.url)) {
     const delivered = await sendOverlayMessageWithInject(activeTab.id, {
       type: 'TOGGLE_LAUNCHER_OVERLAY',
-      payload: { mode, cycleIfOpen: mode === 'switcher' },
+      payload: {
+        mode: 'switcher',
+        cycleIfOpen: true,
+        theme: settings.theme,
+        layout: settings.switcherLayout,
+        cardSize: settings.switcherCardSize,
+        releaseToSwitch: settings.switcherReleaseToSwitch,
+        hoverSelect: settings.switcherHoverSelect,
+      },
     });
     if (delivered) return;
   }
@@ -524,6 +557,14 @@ export default defineBackground(() => {
           await browser.tabs.update(first.id, { active: true });
         }
         return { success: true };
+      }
+
+      case 'UPDATE_SETTINGS': {
+        const next = await updateSettings(message.payload);
+        if (message.payload.theme !== undefined) {
+          await updateBadgeForTab();
+        }
+        return { success: true, data: next };
       }
 
       default:

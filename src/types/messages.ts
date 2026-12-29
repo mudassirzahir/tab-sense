@@ -1,5 +1,5 @@
 import type { LauncherCommandId, LauncherItem, LauncherMode } from './launcher';
-import type { AccentColor, ExclusionScope } from './policy';
+import type { AccentColor, ExclusionScope, ExtensionSettings } from './policy';
 
 export type ExtensionMessage =
   | {
@@ -139,6 +139,22 @@ export type ExtensionMessage =
       payload: {
         groupId: number;
       };
+    }
+  | {
+      type: 'UPDATE_SETTINGS';
+      payload: Partial<
+        Pick<
+          ExtensionSettings,
+          | 'switcherLayout'
+          | 'switcherCardSize'
+          | 'switcherOrder'
+          | 'switcherMaxTabs'
+          | 'switcherHoverSelect'
+          | 'switcherReleaseToSwitch'
+          | 'hideExcludedInSwitcher'
+          | 'theme'
+        >
+      >;
     };
 
 export type ContentScriptMessage =
@@ -148,6 +164,11 @@ export type ContentScriptMessage =
         mode: LauncherMode;
         cycleIfOpen?: boolean;
         reverse?: boolean;
+        theme?: ExtensionSettings['theme'];
+        layout?: ExtensionSettings['switcherLayout'];
+        cardSize?: ExtensionSettings['switcherCardSize'];
+        releaseToSwitch?: boolean;
+        hoverSelect?: boolean;
       };
     }
   | {
@@ -193,6 +214,7 @@ const VALID_TYPES = new Set<string>([
   'SAVE_GROUP_SNAPSHOT',
   'RESTORE_SNAPSHOT',
   'FOCUS_TAB_GROUP',
+  'UPDATE_SETTINGS',
 ]);
 
 export function isExtensionMessage(value: unknown): value is ExtensionMessage {
@@ -252,6 +274,8 @@ export function isExtensionMessage(value: unknown): value is ExtensionMessage {
       return typeof payload.groupId === 'number';
     case 'RESTORE_SNAPSHOT':
       return typeof payload.snapshotId === 'string';
+    case 'UPDATE_SETTINGS':
+      return true;
     default:
       return false;
   }

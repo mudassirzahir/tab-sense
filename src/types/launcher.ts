@@ -2,6 +2,7 @@ import type {
   AccentColor,
   ChromeGroupColorName,
   ExclusionScope,
+  SwitcherCardSize,
   SwitcherLayout,
   SwitcherOrder,
   ThemeMode,
@@ -65,8 +66,11 @@ export interface LauncherQueryResponse {
   activeTabId?: number;
   hideExcludedInSwitcher: boolean;
   switcherLayout: SwitcherLayout;
+  switcherCardSize: SwitcherCardSize;
   switcherOrder: SwitcherOrder;
   switcherMaxTabs: number;
+  switcherHoverSelect: boolean;
+  switcherReleaseToSwitch: boolean;
   theme: ThemeMode;
   inAppShortcuts: {
     quickExclude: string;
